@@ -7,7 +7,7 @@ import SearchBar from '@/components/ui/search-bar';
 import ServiceCard, { ServiceData } from '@/components/ui/service-card';
 import ServicesMap from '@/components/ui/services-map';
 import { Button } from '@/components/ui/button';
-import { Filter, Map as MapIcon, Flame, RefreshCw } from 'lucide-react';
+import { Filter, Map as MapIcon, Flame } from 'lucide-react';
 import SEO from '@/components/SEO';
 import ChristianAd from '@/components/ui/christian-ad';
 import { supabase } from '@/integrations/supabase/client';
@@ -35,7 +35,6 @@ const Index = () => {
   const [user, setUser] = useState<User | null>(null);
   const [session, setSession] = useState<Session | null>(null);
   const [checkoutLoading, setCheckoutLoading] = useState(false);
-  const [isRefreshing, setIsRefreshing] = useState(false);
 
   useEffect(() => {
     // Check authentication status
@@ -147,18 +146,6 @@ const Index = () => {
     console.log('📊 Serviços filtrados:', filtered.length, 'de', services.length);
     return filtered;
   }, [services, searchTerm, selectedCategory, selectedLocation, selectedCity, selectedType, selectedProductType]);
-
-  const handleManualRefresh = async () => {
-    setIsRefreshing(true);
-    try {
-      await refreshServices();
-      toast.success('Dados atualizados com sucesso!');
-    } catch (error) {
-      toast.error('Erro ao atualizar dados');
-    } finally {
-      setIsRefreshing(false);
-    }
-  };
 
   const handleDirectCheckout = async (planType: 'monthly' | 'annual') => {
     if (!user) {
@@ -480,36 +467,11 @@ const Index = () => {
             </div>
           )}
 
-          <div className="flex items-center justify-end mb-4">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={handleManualRefresh}
-              disabled={isRefreshing}
-              className="gap-2"
-            >
-              <RefreshCw className={`h-4 w-4 ${isRefreshing ? 'animate-spin' : ''}`} />
-              {isRefreshing ? 'Atualizando...' : 'Atualizar'}
-            </Button>
-          </div>
-
           {error && (
             <div className="mb-6 rounded-lg border border-border bg-card p-4">
               <p className="text-sm text-muted-foreground">
                 Não foi possível carregar os anúncios agora. {String((error as any)?.message || '')}
               </p>
-              <div className="mt-3 flex gap-2">
-                <Button variant="outline" size="sm" onClick={handleManualRefresh} disabled={isRefreshing}>
-                  Tentar novamente
-                </Button>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => window.location.reload()}
-                >
-                  Recarregar página
-                </Button>
-              </div>
             </div>
           )}
 
