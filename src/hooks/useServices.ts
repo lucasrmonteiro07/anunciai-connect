@@ -7,6 +7,23 @@ import { errorHandler } from '@/utils/errorHandler';
 // Query key for services
 export const SERVICES_QUERY_KEY = ['services'];
 
+const withTimeout = async <T,>(promiseLike: PromiseLike<T>, ms: number, label: string): Promise<T> => {
+  let timeoutId: number | undefined;
+  const timeoutPromise = new Promise<T>((_, reject) => {
+    timeoutId = window.setTimeout(() => {
+      reject(new Error(`Timeout (${ms}ms) ao ${label}`));
+    }, ms);
+  });
+
+  try {
+    // Supabase retorna um "thenable" (PostgrestFilterBuilder), então normalizamos para Promise.
+    const promise = Promise.resolve(promiseLike as unknown as T);
+    return await Promise.race([promise, timeoutPromise]);
+  } finally {
+    if (timeoutId) window.clearTimeout(timeoutId);
+  }
+};
+
 // Hook para carregar serviços com cache otimizado
 export const useServices = () => {
   const queryClient = useQueryClient();
@@ -15,12 +32,16 @@ export const useServices = () => {
     queryKey: SERVICES_QUERY_KEY,
     queryFn: async (): Promise<ServiceData[]> => {
       console.log('🔄 Buscando serviços da tabela services_public...');
-      
-      const { data: servicesData, error: servicesError } = await supabase
+
+      const fetchPromise = supabase
         .from('services_public')
         .select('*')
         .eq('status', 'active')
         .order('created_at', { ascending: false });
+
+      const result = await withTimeout<any>(fetchPromise as unknown as PromiseLike<any>, 15000, 'buscar serviços');
+      const servicesData = result?.data;
+      const servicesError = result?.error;
 
       if (servicesError) {
         errorHandler.log(servicesError, 'useServices - Fetch Error');
@@ -97,7 +118,7 @@ export const useServices = () => {
     refetchOnWindowFocus: false,
     refetchOnMount: false, // Evita requisições desnecessárias
     refetchOnReconnect: true,
-    retry: 3,
+    retry: 2,
     retryDelay: (attemptIndex) => Math.min(1000 * 2 ** attemptIndex, 30000),
   });
 

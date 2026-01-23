@@ -570,14 +570,8 @@ export type Database = {
         }
         Returns: boolean
       }
-      is_admin: {
-        Args: { user_id?: string }
-        Returns: boolean
-      }
-      is_subscription_active: {
-        Args: { user_id: string }
-        Returns: boolean
-      }
+      is_admin: { Args: { user_id?: string }; Returns: boolean }
+      is_subscription_active: { Args: { user_id: string }; Returns: boolean }
       log_admin_action: {
         Args: {
           action_type: string
@@ -587,12 +581,9 @@ export type Database = {
         }
         Returns: undefined
       }
-      make_user_admin: {
-        Args: { user_email: string }
-        Returns: undefined
-      }
+      make_user_admin: { Args: { user_email: string }; Returns: undefined }
       remove_duplicate_services: {
-        Args: Record<PropertyKey, never>
+        Args: never
         Returns: {
           details: Json
           removed_count: number

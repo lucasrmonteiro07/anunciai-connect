@@ -21,7 +21,7 @@ import { useServices } from '@/hooks/useServices';
 
 const Index = () => {
   const navigate = useNavigate();
-  const { services, isLoading, refreshServices } = useServices();
+  const { services, isLoading, error, refreshServices } = useServices();
   
   console.log('🏠 INDEX - Serviços carregados:', services.length, isLoading ? '(carregando...)' : '(pronto)');
   
@@ -493,8 +493,28 @@ const Index = () => {
             </Button>
           </div>
 
+          {error && (
+            <div className="mb-6 rounded-lg border border-border bg-card p-4">
+              <p className="text-sm text-muted-foreground">
+                Não foi possível carregar os anúncios agora. {String((error as any)?.message || '')}
+              </p>
+              <div className="mt-3 flex gap-2">
+                <Button variant="outline" size="sm" onClick={handleManualRefresh} disabled={isRefreshing}>
+                  Tentar novamente
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => window.location.reload()}
+                >
+                  Recarregar página
+                </Button>
+              </div>
+            </div>
+          )}
+
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {isLoading ? (
+            {isLoading && services.length === 0 ? (
               // Loading skeleton
               Array.from({ length: 6 }).map((_, index) => (
                 <div key={`skeleton-${index}`} className="animate-pulse">
