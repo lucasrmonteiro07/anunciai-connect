@@ -116,7 +116,8 @@ export const useServices = () => {
     staleTime: 10 * 60 * 1000, // 10 minutos
     gcTime: 30 * 60 * 1000, // 30 minutos
     refetchOnWindowFocus: false,
-    refetchOnMount: false, // Evita requisições desnecessárias
+    // Sempre refaz a busca ao entrar na página (evita depender de botão manual)
+    refetchOnMount: 'always',
     refetchOnReconnect: true,
     retry: 2,
     retryDelay: (attemptIndex) => Math.min(1000 * 2 ** attemptIndex, 30000),
