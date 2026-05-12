@@ -10,6 +10,7 @@ import { ArrowLeft, Save, Camera, Crown } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import type { User as SupabaseUser, Session } from '@supabase/supabase-js';
+import { logger } from '@/utils/logger';
 
 const EditarAnuncio = () => {
   const { id } = useParams();
@@ -129,7 +130,7 @@ const EditarAnuncio = () => {
         setIsVip(data?.is_vip || false);
       }
     } catch (error) {
-      console.error('Error checking VIP status:', error);
+      logger.error('Error checking VIP status:', error);
     }
   };
 
@@ -147,7 +148,7 @@ const EditarAnuncio = () => {
         .replace(/, Amazonas,/, ',') // Remove outros estados incorretos
         .trim();
       
-      console.log('Buscando coordenadas para:', formattedAddress);
+      logger.log('Buscando coordenadas para:', formattedAddress);
       
       // Tentar diferentes formatos de endereço para melhor precisão
       const searchQueries = [
@@ -170,7 +171,7 @@ const EditarAnuncio = () => {
           );
           
           if (!response.ok) {
-            console.warn('Erro na resposta do Nominatim:', response.status);
+            logger.warn('Erro na resposta do Nominatim:', response.status);
             continue;
           }
           
@@ -178,7 +179,7 @@ const EditarAnuncio = () => {
           
           if (data && data.length > 0) {
             const result = data[0];
-            console.log('Coordenadas encontradas:', {
+            logger.log('Coordenadas encontradas:', {
               address: result.display_name,
               lat: result.lat,
               lon: result.lon,
@@ -194,14 +195,14 @@ const EditarAnuncio = () => {
             }
           }
         } catch (queryError) {
-          console.warn('Erro na consulta:', query, queryError);
+          logger.warn('Erro na consulta:', query, queryError);
           continue;
         }
       }
       
-      console.warn('Nenhuma coordenada precisa encontrada para:', formattedAddress);
+      logger.warn('Nenhuma coordenada precisa encontrada para:', formattedAddress);
     } catch (error) {
-      console.error("Erro ao buscar coordenadas:", error);
+      logger.error("Erro ao buscar coordenadas:", error);
     }
     
     // Coordenadas padrão (Brasil central) se não encontrar
@@ -223,7 +224,7 @@ const EditarAnuncio = () => {
         .single();
 
       if (error) {
-        console.error('Error fetching service:', error);
+        logger.error('Error fetching service:', error);
         toast.error('Anúncio não encontrado');
         navigate('/meus-anuncios');
         return;
@@ -265,7 +266,7 @@ const EditarAnuncio = () => {
       setLongitude(data.longitude || -46.6333);
 
     } catch (error) {
-      console.error('Error loading service:', error);
+      logger.error('Error loading service:', error);
       toast.error('Erro ao carregar anúncio');
       navigate('/meus-anuncios');
     } finally {
@@ -323,7 +324,7 @@ const EditarAnuncio = () => {
             .upload(fileName, foto);
 
           if (uploadError) {
-            console.error('Error uploading image:', uploadError);
+            logger.error('Error uploading image:', uploadError);
             throw uploadError;
           }
 
@@ -373,7 +374,7 @@ const EditarAnuncio = () => {
       toast.success('Anúncio atualizado com sucesso!');
       navigate('/meus-anuncios');
     } catch (error) {
-      console.error('Error updating service:', error);
+      logger.error('Error updating service:', error);
       toast.error('Erro ao atualizar anúncio');
     } finally {
       setSaving(false);

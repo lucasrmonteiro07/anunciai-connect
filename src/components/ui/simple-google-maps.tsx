@@ -1,4 +1,5 @@
 import React, { useEffect, useRef } from 'react';
+import { logger } from '@/utils/logger';
 
 interface SimpleGoogleMapsProps {
   latitude: number;
@@ -32,7 +33,7 @@ const SimpleGoogleMaps: React.FC<SimpleGoogleMapsProps> = ({
 
     // Verificar se a API do Google Maps está disponível
     if (!window.google || !window.google.maps) {
-      console.error('Google Maps API não carregada');
+      logger.error('Google Maps API não carregada');
       return;
     }
 

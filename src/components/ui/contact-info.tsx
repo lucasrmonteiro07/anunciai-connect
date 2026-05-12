@@ -3,6 +3,7 @@ import { Button } from '@/components/ui/button';
 import { Phone, Mail, MessageCircle, Eye, EyeOff } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
+import { logger } from '@/utils/logger';
 
 interface ContactInfoProps {
   serviceId: string;
@@ -45,7 +46,7 @@ const ContactInfo: React.FC<ContactInfoProps> = ({ serviceId, isOwner }) => {
         toast.error('Informações de contato não encontradas');
       }
     } catch (error) {
-      console.error('Erro ao carregar contato:', error);
+      logger.error('Erro ao carregar contato:', error);
       toast.error('Erro ao carregar informações de contato');
     } finally {
       setLoading(false);

@@ -1,3 +1,4 @@
+import { logger } from './logger';
 /**
  * Utilitário para integração com Nominatim (OpenStreetMap)
  * Segue as diretrizes da documentação oficial: https://wiki.openstreetmap.org/wiki/API_v0.6
@@ -61,7 +62,7 @@ class NominatimService {
         try {
           await request();
         } catch (error) {
-          console.error('Erro na requisição Nominatim:', error);
+          logger.error('Erro na requisição Nominatim:', error);
         }
         await this.delay(this.RATE_LIMIT_DELAY);
       }
@@ -120,7 +121,7 @@ class NominatimService {
         if (!response.ok) {
           if (response.status === 429) {
             // Rate limit excedido, aguardar mais tempo
-            console.warn(`Rate limit excedido. Tentativa ${attempt}/${this.MAX_RETRIES}`);
+            logger.warn(`Rate limit excedido. Tentativa ${attempt}/${this.MAX_RETRIES}`);
             await this.delay(this.RATE_LIMIT_DELAY * attempt);
             continue;
           }
@@ -149,7 +150,7 @@ class NominatimService {
         };
 
       } catch (error) {
-        console.error(`Tentativa ${attempt} falhou:`, error);
+        logger.error(`Tentativa ${attempt} falhou:`, error);
         if (attempt === this.MAX_RETRIES) {
           throw error;
         }
@@ -207,7 +208,7 @@ class NominatimService {
       return data.display_name || null;
 
     } catch (error) {
-      console.error('Erro na geocodificação reversa:', error);
+      logger.error('Erro na geocodificação reversa:', error);
       return null;
     }
   }

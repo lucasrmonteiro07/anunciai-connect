@@ -7,6 +7,7 @@ import { Star } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import type { User } from '@supabase/supabase-js';
+import { logger } from '@/utils/logger';
 
 interface Rating {
   id: string;
@@ -61,7 +62,7 @@ const Rating = ({ serviceId, serviceName }: RatingProps) => {
         }
       }
     } catch (error) {
-      console.error('Error loading ratings:', error);
+      logger.error('Error loading ratings:', error);
     }
   };
 
@@ -100,7 +101,7 @@ const Rating = ({ serviceId, serviceName }: RatingProps) => {
       setIsOpen(false);
       loadRatings();
     } catch (error) {
-      console.error('Error submitting rating:', error);
+      logger.error('Error submitting rating:', error);
       toast.error('Erro ao enviar avaliação');
     } finally {
       setLoading(false);

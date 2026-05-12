@@ -3,6 +3,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { ServiceData } from '@/components/ui/service-card';
 import { PERFORMANCE_CONFIG } from '@/config/performance';
 import { errorHandler } from '@/utils/errorHandler';
+import { logger } from '@/utils/logger';
 
 // Query key for services
 export const SERVICES_QUERY_KEY = ['services'];
@@ -31,7 +32,7 @@ export const useServices = () => {
   const { data: services = [], isLoading, error, refetch } = useQuery({
     queryKey: SERVICES_QUERY_KEY,
     queryFn: async (): Promise<ServiceData[]> => {
-      console.log('🔄 Buscando serviços da tabela services_public...');
+      logger.log('Buscando serviços...');
 
       const fetchPromise = supabase
         .from('services_public')
@@ -45,16 +46,13 @@ export const useServices = () => {
 
       if (servicesError) {
         errorHandler.log(servicesError, 'useServices - Fetch Error');
-        console.error('❌ Erro ao buscar serviços:', servicesError);
+        logger.error('Erro ao buscar serviços:', servicesError);
         throw servicesError;
       }
 
       if (!servicesData || servicesData.length === 0) {
-        console.warn('⚠️ Nenhum serviço encontrado!');
         return [];
       }
-
-      console.log(`✅ ${servicesData.length} serviços encontrados e sendo processados...`);
 
       // Transform data - com validação melhorada
       const transformedServices: ServiceData[] = servicesData
@@ -110,7 +108,6 @@ export const useServices = () => {
         return 0;
       });
 
-      console.log(`🎯 Retornando ${sortedServices.length} serviços processados (${sortedServices.filter(s => s.isVip).length} VIP)`);
       return sortedServices;
     },
     staleTime: 10 * 60 * 1000, // 10 minutos

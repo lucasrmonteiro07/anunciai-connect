@@ -15,6 +15,8 @@ import FloatingChat from "@/components/ui/floating-chat";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { getBestAvailableImage } from "@/utils/defaultImages";
+import { logger } from "@/utils/logger";
+import type { User } from '@supabase/supabase-js';
 
 interface Service {
   id: string;
@@ -53,7 +55,7 @@ const ServiceDetail = () => {
   const navigate = useNavigate();
   const [service, setService] = useState<Service | null>(null);
   const [loading, setLoading] = useState(true);
-  const [currentUser, setCurrentUser] = useState<any>(null);
+  const [currentUser, setCurrentUser] = useState<User | null>(null);
   const [isOwner, setIsOwner] = useState(false);
 
   useEffect(() => {
@@ -81,7 +83,7 @@ const ServiceDetail = () => {
         .single();
 
       if (publicError) {
-        console.error('Error fetching service:', publicError);
+        logger.error('Error fetching service:', publicError);
         toast.error('Serviço não encontrado');
         navigate('/');
         return;
@@ -104,7 +106,7 @@ const ServiceDetail = () => {
             contactInfo = contactData[0];
           }
         } catch (error) {
-          console.log('Contact info not accessible - user may not have permission');
+          logger.log('Contact info not accessible - user may not have permission');
         }
       }
 
@@ -163,12 +165,12 @@ const ServiceDetail = () => {
             setService(prev => prev ? { ...prev, userId: fullData?.user_id || '' } : prev);
           }
         } catch (error) {
-          console.log('Cannot access full service data - not owner');
+          logger.log('Cannot access full service data - not owner');
         }
       }
 
     } catch (error) {
-      console.error('Error loading service:', error);
+      logger.error('Error loading service:', error);
       toast.error('Erro ao carregar serviço');
       navigate('/');
     } finally {
@@ -195,7 +197,7 @@ const ServiceDetail = () => {
       toast.success('Anúncio excluído com sucesso!');
       navigate('/');
     } catch (error) {
-      console.error('Error deleting service:', error);
+      logger.error('Error deleting service:', error);
       toast.error('Erro ao excluir anúncio');
     }
   };

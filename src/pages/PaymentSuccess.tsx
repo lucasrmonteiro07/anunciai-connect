@@ -8,6 +8,7 @@ import { Card } from '@/components/ui/card';
 import { Check, Crown, Flame } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
+import { logger } from '@/utils/logger';
 
 const PaymentSuccess = () => {
   const navigate = useNavigate();
@@ -28,13 +29,13 @@ const PaymentSuccess = () => {
         });
         
         if (error) {
-          console.warn('⚠️ Edge Function não disponível:', error.message);
+          logger.warn('Edge Function não disponível:', error.message);
         }
         
         setSubscriptionChecked(true);
         toast.success('Pagamento confirmado! Seu anúncio já está em destaque.');
       } catch (error: any) {
-        console.warn('⚠️ Erro ao verificar assinatura (não crítico):', error.message);
+        logger.warn('Erro ao verificar assinatura (não crítico):', error.message);
         setSubscriptionChecked(true);
       }
     };

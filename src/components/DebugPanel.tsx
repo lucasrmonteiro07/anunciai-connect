@@ -3,6 +3,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { AlertCircle, CheckCircle, XCircle, RefreshCw } from 'lucide-react';
+import { logger } from '@/utils/logger';
 
 interface DebugInfo {
   status: 'loading' | 'success' | 'error' | 'empty';
@@ -21,7 +22,7 @@ export const DebugPanel = () => {
     setDebugInfo({ status: 'loading', message: 'Testando conexões...' });
 
     try {
-      console.log('🔍 Debug: Testando múltiplas fontes de dados...');
+      logger.log('Debug: Testando múltiplas fontes de dados...');
 
       // Teste 1: Verificar tabela services_public
       const { data: publicData, error: publicError, count: publicCount } = await supabase
@@ -63,7 +64,7 @@ export const DebugPanel = () => {
         }
       };
 
-      console.log('📊 Resultados completos:', results);
+      logger.log('Resultados completos:', results);
 
       // Determinar qual fonte tem dados
       const workingSource = 
@@ -87,7 +88,7 @@ export const DebugPanel = () => {
       }
 
     } catch (err: any) {
-      console.error('❌ Debug: Erro inesperado:', err);
+      logger.error('Debug - Erro inesperado:', err);
       setDebugInfo({
         status: 'error',
         message: `Erro inesperado: ${err.message}`,

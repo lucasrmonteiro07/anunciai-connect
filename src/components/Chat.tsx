@@ -8,6 +8,7 @@ import { MessageCircle, Send, X } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import type { User } from '@supabase/supabase-js';
+import { logger } from '@/utils/logger';
 
 interface Message {
   id: string;
@@ -83,7 +84,7 @@ const Chat = ({ receiverId, receiverName, triggerButton }: ChatProps) => {
       setMessages(data || []);
       scrollToBottom();
     } catch (error) {
-      console.error('Error loading messages:', error);
+      logger.error('Error loading messages:', error);
       toast.error('Erro ao carregar mensagens');
     }
   };
@@ -104,7 +105,7 @@ const Chat = ({ receiverId, receiverName, triggerButton }: ChatProps) => {
       if (error) throw error;
       setNewMessage('');
     } catch (error) {
-      console.error('Error sending message:', error);
+      logger.error('Error sending message:', error);
       toast.error('Erro ao enviar mensagem');
     } finally {
       setLoading(false);

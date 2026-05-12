@@ -18,6 +18,8 @@ import {
   Flame
 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
+import { logger } from '@/utils/logger';
+import type { User } from '@supabase/supabase-js';
 import { toast } from 'sonner';
 
 interface SubscriptionData {
@@ -35,7 +37,7 @@ const GerenciarPagamento = () => {
     subscription_tier: null,
     subscription_end: null
   });
-  const [user, setUser] = useState<any>(null);
+  const [user, setUser] = useState<User | null>(null);
 
   useEffect(() => {
     checkAuth();
@@ -52,7 +54,7 @@ const GerenciarPagamento = () => {
       setUser(user);
       await checkSubscription();
     } catch (error) {
-      console.error('Erro ao verificar autenticação:', error);
+      logger.error('Erro ao verificar autenticação:', error);
       navigate('/login');
     }
   };
@@ -74,12 +76,12 @@ const GerenciarPagamento = () => {
       });
       
       if (error) {
-        console.warn('⚠️ Edge Function não disponível:', error.message);
+        logger.warn('Edge Function não disponível:', error.message);
         toast.warning('Não foi possível verificar status da assinatura. Tente novamente mais tarde.');
         // Não retorna - continua com dados do banco
       }
 
-      console.log('Subscription data received:', data);
+      logger.log('Subscription data received:', data);
       if (data) {
         setSubscriptionData({
           subscribed: data.subscribed || false,
@@ -88,7 +90,7 @@ const GerenciarPagamento = () => {
         });
       }
     } catch (error) {
-      console.error('Erro:', error);
+      logger.error('Erro:', error);
       toast.error('Erro ao verificar assinatura');
     } finally {
       setLoading(false);
@@ -117,7 +119,7 @@ const GerenciarPagamento = () => {
       });
       
       if (error) {
-        console.error('Erro ao abrir portal do cliente:', error);
+        logger.error('Erro ao abrir portal do cliente:', error);
         toast.error('Erro ao abrir portal de gerenciamento');
         return;
       }
@@ -126,7 +128,7 @@ const GerenciarPagamento = () => {
         window.open(data.url, '_blank');
       }
     } catch (error) {
-      console.error('Erro:', error);
+      logger.error('Erro:', error);
       toast.error('Erro ao abrir portal de gerenciamento');
     }
   };
@@ -155,7 +157,7 @@ const GerenciarPagamento = () => {
         description: 'Após o pagamento, envie seu comprovante para aurorabi@aurorabi.com.br'
       });
     } catch (error) {
-      console.error('Error opening payment:', error);
+      logger.error('Error opening payment:', error);
       toast.error('Erro ao abrir página de pagamento. Tente novamente.');
     }
   };

@@ -9,6 +9,7 @@ import SEO from '@/components/SEO';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import type { User as SupabaseUser } from '@supabase/supabase-js';
+import { logger } from '@/utils/logger';
 
 const MeusAnuncios = () => {
   const navigate = useNavigate();
@@ -50,7 +51,7 @@ const MeusAnuncios = () => {
         .order('created_at', { ascending: false });
 
       if (error) {
-        console.error('Error fetching user services:', error);
+        logger.error('Error fetching user services:', error);
         toast.error('Erro ao carregar seus anúncios');
         return;
       }
@@ -89,7 +90,7 @@ const MeusAnuncios = () => {
 
       setServices(transformedServices);
     } catch (error) {
-      console.error('Error loading user services:', error);
+      logger.error('Error loading user services:', error);
       toast.error('Erro ao carregar seus anúncios');
     } finally {
       setLoading(false);
@@ -118,7 +119,7 @@ const MeusAnuncios = () => {
         loadUserServices(user.id);
       }
     } catch (error) {
-      console.error('Error deleting service:', error);
+      logger.error('Error deleting service:', error);
       toast.error('Erro ao excluir anúncio');
     }
   };

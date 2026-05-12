@@ -7,7 +7,21 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
 
-const logStep = (step: string, details?: any) => {
+// Simple in-memory rate limiter: 5 requests per user per 60s window
+const rateLimitMap = new Map<string, { count: number; resetAt: number }>();
+function checkRateLimit(key: string, limit = 5, windowMs = 60_000): boolean {
+  const now = Date.now();
+  const entry = rateLimitMap.get(key);
+  if (!entry || now > entry.resetAt) {
+    rateLimitMap.set(key, { count: 1, resetAt: now + windowMs });
+    return true;
+  }
+  if (entry.count >= limit) return false;
+  entry.count++;
+  return true;
+}
+
+const logStep = (step: string, details?: unknown) => {
   const detailsStr = details ? ` - ${JSON.stringify(details)}` : '';
   console.log(`[CREATE-CHECKOUT] ${step}${detailsStr}`);
 };
@@ -24,6 +38,15 @@ serve(async (req) => {
 
   try {
     logStep("Function started");
+
+    // Rate limit by IP
+    const clientIp = req.headers.get("x-forwarded-for") ?? "unknown";
+    if (!checkRateLimit(`checkout:${clientIp}`)) {
+      return new Response(JSON.stringify({ error: "Too many requests. Please wait before trying again." }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+        status: 429,
+      });
+    }
 
     const { planType } = await req.json();
     logStep("Plan type received", { planType });

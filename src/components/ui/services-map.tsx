@@ -1,5 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import { ServiceData } from './service-card';
+import { logger } from '@/utils/logger';
 
 interface ServicesMapProps {
   services: ServiceData[];
@@ -17,17 +18,7 @@ const ServicesMap: React.FC<ServicesMapProps> = ({
   useEffect(() => {
     if (!mapRef.current || !window.google || !window.google.maps) return;
 
-    console.log('🗺️ ServicesMap - Serviços recebidos:', services.length);
-    console.log('🗺️ ServicesMap - Serviços:', services.map(s => ({ 
-      title: s.title, 
-      lat: s.location?.latitude, 
-      lng: s.location?.longitude,
-      uf: s.location?.uf,
-      hasLat: !!s.location?.latitude,
-      hasLng: !!s.location?.longitude,
-      latType: typeof s.location?.latitude,
-      lngType: typeof s.location?.longitude
-    })));
+    logger.log('ServicesMap - Serviços recebidos:', services.length);
 
     // Filtrar serviços com coordenadas válidas
     const validServices = services.filter(service => {
@@ -39,15 +30,8 @@ const ServicesMap: React.FC<ServicesMapProps> = ({
       const isLatNumber = !isNaN(Number(lat));
       const isLngNumber = !isNaN(Number(lng));
       
-      console.log(`🗺️ Validação ${service.title}:`, {
-        hasLat, hasLng, isLatNumber, isLngNumber,
-        lat, lng
-      });
-      
       return hasLat && hasLng && isLatNumber && isLngNumber;
     });
-
-    console.log('🗺️ ServicesMap - Serviços válidos:', validServices.length);
 
     if (validServices.length === 0) {
       // Se não há serviços válidos, mostrar mapa do Brasil

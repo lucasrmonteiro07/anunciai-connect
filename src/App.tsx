@@ -1,6 +1,5 @@
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { Suspense, lazy } from "react";
 
@@ -26,24 +25,8 @@ const LoadingSpinner = () => (
   </div>
 );
 
-const queryClient = new QueryClient({
-  defaultOptions: {
-    queries: {
-      // Cache por 5 minutos
-      staleTime: 5 * 60 * 1000,
-      // Manter dados em cache por 10 minutos
-      gcTime: 10 * 60 * 1000,
-      // Retry apenas 1 vez em caso de erro
-      retry: 1,
-      // Não refetch automaticamente quando a janela ganha foco
-      refetchOnWindowFocus: false,
-    },
-  },
-});
-
 const App = () => (
-  <QueryClientProvider client={queryClient}>
-    <BrowserRouter>
+  <BrowserRouter>
       <Toaster />
       <Sonner />
       <Suspense fallback={<LoadingSpinner />}>
@@ -63,8 +46,7 @@ const App = () => (
           <Route path="*" element={<NotFound />} />
         </Routes>
       </Suspense>
-    </BrowserRouter>
-  </QueryClientProvider>
+  </BrowserRouter>
 );
 
 export default App;

@@ -14,16 +14,11 @@ import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import type { User, Session } from '@supabase/supabase-js';
 import { useServices } from '@/hooks/useServices';
-// import DebugPanel from '@/components/DebugPanel';
-// import SimpleDebug from '@/components/SimpleDebug';
-
-// Service categories and trusted community indicators remain
+import { logger } from '@/utils/logger';
 
 const Index = () => {
   const navigate = useNavigate();
   const { services, isLoading, error, refreshServices } = useServices();
-  
-  console.log('🏠 INDEX - Serviços carregados:', services.length, isLoading ? '(carregando...)' : '(pronto)');
   
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('all');
@@ -76,20 +71,18 @@ const Index = () => {
       });
 
       if (error) {
-        console.warn('⚠️ Edge Function check-subscription não disponível:', error.message);
-        // Não bloqueia a aplicação se a Edge Function não estiver disponível
+        logger.warn('Edge Function check-subscription não disponível:', error.message);
         return;
       }
 
-      console.log('✅ VIP Status checked:', data);
+      logger.log('VIP Status checked:', data);
       
       // Reload services to get updated VIP status
       if (data?.subscribed) {
         await refreshServices();
       }
     } catch (error: any) {
-      console.warn('⚠️ Erro ao verificar status VIP (não crítico):', error.message);
-      // Não propaga erro para não quebrar a aplicação
+      logger.warn('Erro ao verificar status VIP (não crítico):', error.message);
     }
   };
 
@@ -143,7 +136,6 @@ const Index = () => {
       return 0;
     });
 
-    console.log('📊 Serviços filtrados:', filtered.length, 'de', services.length);
     return filtered;
   }, [services, searchTerm, selectedCategory, selectedLocation, selectedCity, selectedType, selectedProductType]);
 
@@ -167,7 +159,7 @@ const Index = () => {
         description: 'Após o pagamento, envie seu comprovante para aurorabi@aurorabi.com.br'
       });
     } catch (error) {
-      console.error('Error opening payment:', error);
+      logger.error('Error opening payment:', error);
       toast.error('Erro ao abrir página de pagamento. Tente novamente.');
     }
   };
@@ -493,10 +485,7 @@ const Index = () => {
                 <ServiceCard 
                   key={service.id} 
                   service={service}
-                  onClick={() => {
-                    console.log('Navegando para:', `/anuncio/${service.id}`);
-                    navigate(`/anuncio/${service.id}`);
-                  }}
+                  onClick={() => navigate(`/anuncio/${service.id}`)}
                 />
               ))
             )}

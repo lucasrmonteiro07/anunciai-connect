@@ -9,6 +9,7 @@ import {
 } from '@/lib/google-maps-config';
 import { ServiceData } from './service-card';
 import './google-maps-styles.css';
+import { logger } from '@/utils/logger';
 
 interface GoogleMapsFilterProps {
   services: ServiceData[];
@@ -90,7 +91,7 @@ const GoogleMapsFilter: React.FC<GoogleMapsFilterProps> = ({
         addMarkers();
 
       } catch (err) {
-        console.error('Erro ao inicializar Google Maps:', err);
+        logger.error('Erro ao inicializar Google Maps:', err);
         setError('Erro ao carregar o mapa');
       }
     };

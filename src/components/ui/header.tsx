@@ -4,6 +4,7 @@ import { Button } from './button';
 import { Link, useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import type { User as SupabaseUser } from '@supabase/supabase-js';
+import { logger } from '@/utils/logger';
 
 const Header = () => {
   const navigate = useNavigate();
@@ -48,7 +49,7 @@ const Header = () => {
       
       setIsAdmin(!!(data && data.length > 0));
     } catch (error) {
-      console.error('Error checking admin role:', error);
+      logger.error('Error checking admin role:', error);
     }
   };
 
@@ -78,7 +79,7 @@ const Header = () => {
       
       alert('Email de confirmação reenviado! Verifique sua caixa de entrada.');
     } catch (error) {
-      console.error('Error resending email:', error);
+      logger.error('Error resending email:', error);
       alert('Erro ao reenviar email de confirmação.');
     }
   };
@@ -91,7 +92,7 @@ const Header = () => {
       // Force full page reload to clear all state and cache
       window.location.href = '/';
     } catch (error) {
-      console.error('Error logging out:', error);
+      logger.error('Error logging out:', error);
       // Force reload anyway to clear state
       window.location.href = '/';
     }

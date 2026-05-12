@@ -8,6 +8,7 @@ import {
   createCustomInfoWindow
 } from '@/lib/google-maps-config';
 import './google-maps-styles.css';
+import { logger } from '@/utils/logger';
 
 interface GoogleMapsMiniMapProps {
   latitude: number;
@@ -97,7 +98,7 @@ const GoogleMapsMiniMap: React.FC<GoogleMapsMiniMapProps> = ({
         setError(null);
 
       } catch (err) {
-        console.error('Erro ao inicializar Google Maps:', err);
+        logger.error('Erro ao inicializar Google Maps:', err);
         setError('Erro ao carregar o mapa');
       }
     };

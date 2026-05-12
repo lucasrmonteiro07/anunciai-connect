@@ -11,6 +11,8 @@ import { Eye, Edit, Trash2, UserPlus, Crown, Flame, Database } from 'lucide-reac
 import { toast } from 'sonner';
 import Header from '@/components/ui/header';
 import Footer from '@/components/ui/footer';
+import { logger } from '@/utils/logger';
+import type { User } from '@supabase/supabase-js';
 
 interface Profile {
   id: string;
@@ -39,7 +41,7 @@ const Admin = () => {
   const [profiles, setProfiles] = useState<Profile[]>([]);
   const [services, setServices] = useState<Service[]>([]);
   const [loading, setLoading] = useState(true);
-  const [user, setUser] = useState<any>(null);
+  const [user, setUser] = useState<User | null>(null);
   const [isAdmin, setIsAdmin] = useState(false);
   const [cleanupLoading, setCleanupLoading] = useState(false);
 
@@ -75,7 +77,7 @@ const Admin = () => {
       setIsAdmin(true);
       loadData(true, session.user.id);
     } catch (error) {
-      console.error('Error checking auth:', error);
+      logger.error('Error checking auth:', error);
       navigate('/login');
     }
   };
@@ -105,7 +107,7 @@ const Admin = () => {
       setServices(servicesData as Service[] || []);
 
     } catch (error) {
-      console.error('Error loading data:', error);
+      logger.error('Error loading data:', error);
       toast.error('Erro ao carregar dados');
     } finally {
       setLoading(false);
@@ -143,7 +145,7 @@ const Admin = () => {
       ) as Profile[]);
       toast.success(`Status Fogaréu ${!currentVip ? 'ativado' : 'desativado'} com sucesso`);
     } catch (error) {
-      console.error('Error updating VIP status:', error);
+      logger.error('Error updating VIP status:', error);
       toast.error('Erro ao atualizar status VIP');
     }
   };
@@ -170,7 +172,7 @@ const Admin = () => {
       ));
       toast.success(`Status do anúncio atualizado para ${newStatus}`);
     } catch (error) {
-      console.error('Error updating service status:', error);
+      logger.error('Error updating service status:', error);
       toast.error('Erro ao atualizar status do anúncio');
     }
   };
@@ -200,7 +202,7 @@ const Admin = () => {
       setServices(services.filter(s => s.id !== serviceId));
       toast.success('Anúncio excluído com sucesso');
     } catch (error) {
-      console.error('Error deleting service:', error);
+      logger.error('Error deleting service:', error);
       toast.error('Erro ao excluir anúncio');
     }
   };
@@ -232,7 +234,7 @@ const Admin = () => {
       toast.success('Usuário promovido a admin com sucesso');
       loadData(isAdmin, user?.id);
     } catch (error) {
-      console.error('Error making user admin:', error);
+      logger.error('Error making user admin:', error);
       toast.error('Erro ao promover usuário a admin');
     }
   };
@@ -267,7 +269,7 @@ const Admin = () => {
       setProfiles(profiles.filter(p => p.id !== userId));
       toast.success('Usuário excluído com sucesso');
     } catch (error: any) {
-      console.error('Error deleting user:', error);
+      logger.error('Error deleting user:', error);
       toast.error('Erro ao excluir usuário: ' + (error?.message || 'Erro desconhecido'));
     }
   };
@@ -286,7 +288,7 @@ const Admin = () => {
         throw new Error(data.error || 'Erro na limpeza');
       }
     } catch (error: any) {
-      console.error('Error cleaning duplicates:', error);
+      logger.error('Error cleaning duplicates:', error);
       toast.error('Erro ao limpar duplicados: ' + (error?.message || 'Erro desconhecido'));
     } finally {
       setCleanupLoading(false);

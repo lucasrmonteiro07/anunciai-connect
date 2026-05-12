@@ -1,3 +1,4 @@
+import { logger } from './logger';
 /**
  * Performance monitoring utilities
  */
@@ -30,7 +31,7 @@ class PerformanceMonitor {
     });
 
     if (import.meta.env.DEV) {
-      console.log(`⏱️ ${name}: ${duration.toFixed(2)}ms`);
+      logger.log(`⏱️ ${name}: ${duration.toFixed(2)}ms`);
     }
 
     return duration;

@@ -11,6 +11,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import type { User as SupabaseUser, Session } from '@supabase/supabase-js';
+import { logger } from '@/utils/logger';
 
 const Profile = () => {
   const navigate = useNavigate();
@@ -135,7 +136,7 @@ const Profile = () => {
         setAceitoConteudo(data.marketing_consent || false);
       }
     } catch (error) {
-      console.error("Erro ao carregar perfil:", error);
+      logger.error("Erro ao carregar perfil:", error);
     }
   };
 
@@ -160,7 +161,7 @@ const Profile = () => {
           });
         }
       } catch (error) {
-        console.error("Erro ao buscar CEP:", error);
+        logger.error("Erro ao buscar CEP:", error);
       }
     }
   };
@@ -182,18 +183,18 @@ const Profile = () => {
       const data = await response.json();
       
       if (data && data.length > 0) {
-        console.log('Coordinates found:', { lat: parseFloat(data[0].lat), lng: parseFloat(data[0].lon) });
+        logger.log('Coordinates found:', { lat: parseFloat(data[0].lat), lng: parseFloat(data[0].lon) });
         return {
           lat: parseFloat(data[0].lat),
           lng: parseFloat(data[0].lon)
         };
       }
     } catch (error) {
-      console.error("Erro ao buscar coordenadas:", error);
+      logger.error("Erro ao buscar coordenadas:", error);
     }
     
     // Default coordinates for Brazil center if not found
-    console.log('Using default Brazil coordinates');
+    logger.log('Using default Brazil coordinates');
     return { lat: -23.5505, lng: -46.6333 };
   };
 
@@ -267,7 +268,7 @@ const Profile = () => {
       toast.success("Perfil salvo com sucesso!");
       navigate('/');
     } catch (error) {
-      console.error("Erro ao salvar perfil:", error);
+      logger.error("Erro ao salvar perfil:", error);
       toast.error("Erro ao salvar perfil: " + (error as any).message);
     }
   };

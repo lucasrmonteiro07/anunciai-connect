@@ -11,6 +11,20 @@ import GoogleMapsMiniMap from "@/components/ui/google-maps-mini-map";
 import { Camera, Facebook, Instagram, Globe, MapPin, Crown } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
+import { logger } from "@/utils/logger";
+import { z } from "zod";
+
+const anuncioSchema = z.object({
+  nomeNegocio: z.string().min(3, "Nome deve ter pelo menos 3 caracteres"),
+  productType: z.enum(["service", "product"]),
+  tipoAnuncio: z.string().optional(),
+  categoria: z.string().min(1, "Selecione uma categoria"),
+  descricao: z.string().min(10, "Descrição deve ter pelo menos 10 caracteres"),
+  telefone: z.string().min(10, "Telefone inválido"),
+  email: z.union([z.string().email("Email inválido"), z.literal("")]).optional(),
+});
+
+type ValidationErrors = Partial<Record<keyof z.infer<typeof anuncioSchema>, string>>;
 
 const Anunciar = () => {
   const navigate = useNavigate();
@@ -47,6 +61,7 @@ const Anunciar = () => {
     longitude: -46.6333
   });
   const [fotos, setFotos] = useState<File[]>([]);
+  const [validationErrors, setValidationErrors] = useState<ValidationErrors>({});
 
   // Brazilian states and their cities
   const estados = [
@@ -96,7 +111,7 @@ const Anunciar = () => {
         setIsVip(data?.is_vip || false);
       }
     } catch (error) {
-      console.error('Error checking VIP status:', error);
+      logger.error('Error checking VIP status:', error);
     }
   };
 
@@ -189,7 +204,7 @@ const Anunciar = () => {
           toast.error("CEP não encontrado");
         }
       } catch (error) {
-        console.error("Erro ao buscar CEP:", error);
+        logger.error("Erro ao buscar CEP:", error);
         toast.error("Erro ao buscar CEP");
       }
     }
@@ -205,8 +220,8 @@ const Anunciar = () => {
         .replace(/, Amazonas,/, ',') // Remove outros estados incorretos
         .trim();
       
-      console.log('Buscando coordenadas para:', formattedAddress);
-      
+      logger.log('Buscando coordenadas para:', formattedAddress);
+
       // Tentar diferentes formatos de endereço para melhor precisão
       const searchQueries = [
         formattedAddress,
@@ -228,7 +243,7 @@ const Anunciar = () => {
           );
           
           if (!response.ok) {
-            console.warn('Erro na resposta do Nominatim:', response.status);
+            logger.warn('Erro na resposta do Nominatim:', response.status);
             continue;
           }
           
@@ -236,12 +251,6 @@ const Anunciar = () => {
           
           if (data && data.length > 0) {
             const result = data[0];
-            console.log('Coordenadas encontradas:', {
-              address: result.display_name,
-              lat: result.lat,
-              lon: result.lon,
-              importance: result.importance
-            });
             
             // Verificar se a importância é alta o suficiente (mais de 0.3)
             if (result.importance > 0.3) {
@@ -252,14 +261,14 @@ const Anunciar = () => {
             }
           }
         } catch (queryError) {
-          console.warn('Erro na consulta:', query, queryError);
+          logger.warn('Erro na consulta:', query, queryError);
           continue;
         }
       }
       
-      console.warn('Nenhuma coordenada precisa encontrada para:', formattedAddress);
+      logger.warn('Nenhuma coordenada precisa encontrada para:', formattedAddress);
     } catch (error) {
-      console.error("Erro ao buscar coordenadas:", error);
+      logger.error("Erro ao buscar coordenadas:", error);
     }
     
     // Coordenadas padrão (São Paulo) se não encontrar
@@ -295,29 +304,26 @@ const Anunciar = () => {
   };
 
   const handleSubmit = async () => {
-    // Validação dos campos obrigatórios
-    if (!formData.nomeNegocio.trim()) {
-      toast.error("Nome do negócio é obrigatório");
+    // Validação com Zod
+    const result = anuncioSchema.safeParse(formData);
+    if (!result.success) {
+      const errors: ValidationErrors = {};
+      result.error.errors.forEach(e => {
+        const field = e.path[0] as keyof ValidationErrors;
+        errors[field] = e.message;
+      });
+      setValidationErrors(errors);
+      toast.error("Corrija os erros no formulário antes de continuar");
       return;
     }
+    setValidationErrors({});
+
     if (formData.productType === "service" && !formData.tipoAnuncio) {
       toast.error("Tipo de serviço é obrigatório");
       return;
     }
-    if (!formData.categoria) {
-      toast.error("Categoria é obrigatória");
-      return;
-    }
-    if (!formData.descricao.trim()) {
-      toast.error("Descrição é obrigatória");
-      return;
-    }
     if (!endereco.cidade || !endereco.uf) {
       toast.error("Endereço completo é obrigatório");
-      return;
-    }
-    if (!formData.telefone.trim()) {
-      toast.error("Telefone/WhatsApp é obrigatório");
       return;
     }
 
@@ -350,7 +356,7 @@ const Anunciar = () => {
           .eq('user_id', user.id);
 
         if (countError) {
-          console.error('Erro ao verificar anúncios existentes:', countError);
+          logger.error('Erro ao verificar anúncios existentes:', countError);
           toast.error('Erro ao verificar limite de anúncios');
           return;
         }
@@ -374,7 +380,7 @@ const Anunciar = () => {
             .upload(filePath, foto);
 
           if (uploadError) {
-            console.error('Erro ao fazer upload da foto:', uploadError);
+            logger.error('Erro ao fazer upload da foto:', uploadError);
           } else {
             const { data: { publicUrl } } = supabase.storage
               .from('services')
@@ -431,14 +437,8 @@ const Anunciar = () => {
       }, 1500);
 
     } catch (error) {
-      console.error('Erro ao cadastrar anúncio:', error);
-      console.error('Error details:', {
-        message: (error as any)?.message,
-        code: (error as any)?.code,
-        details: (error as any)?.details,
-        hint: (error as any)?.hint
-      });
-      toast.error(`Erro ao cadastrar anúncio: ${(error as any)?.message || 'Tente novamente.'}`);
+      logger.error('Erro ao cadastrar anúncio:', error);
+      toast.error(`Erro ao cadastrar anúncio: ${(error as Error)?.message || 'Tente novamente.'}`);
     } finally {
       setLoading(false);
     }
@@ -469,13 +469,14 @@ const Anunciar = () => {
               <p className="text-xs text-muted-foreground mb-2">
                 Informe o nome do seu negócio, estabelecimento ou como você quer ser conhecido.
               </p>
-              <Input 
-                type="text" 
+              <Input
+                type="text"
                 value={formData.nomeNegocio}
-                onChange={(e) => handleInputChange("nomeNegocio", e.target.value)}
+                onChange={(e) => { handleInputChange("nomeNegocio", e.target.value); setValidationErrors(prev => ({...prev, nomeNegocio: undefined})); }}
                 placeholder="Digite o nome do seu negócio ou estabelecimento"
-                required
+                className={validationErrors.nomeNegocio ? "border-red-500" : ""}
               />
+              {validationErrors.nomeNegocio && <p className="text-red-500 text-xs mt-1">{validationErrors.nomeNegocio}</p>}
             </div>
 
             {/* Tipo de Conteúdo */}
@@ -669,13 +670,13 @@ const Anunciar = () => {
               <p className="text-xs text-muted-foreground mb-2">
                 Descreva detalhadamente seus serviços, produtos ou o que oferece. Esta informação ajuda os clientes a entender seu negócio.
               </p>
-              <Textarea 
+              <Textarea
                 value={formData.descricao}
-                onChange={(e) => handleInputChange("descricao", e.target.value)}
+                onChange={(e) => { handleInputChange("descricao", e.target.value); setValidationErrors(prev => ({...prev, descricao: undefined})); }}
                 placeholder="Descreva seu negócio e serviços oferecidos"
-                className="h-24"
-                required
+                className={`h-24 ${validationErrors.descricao ? "border-red-500" : ""}`}
               />
+              {validationErrors.descricao && <p className="text-red-500 text-xs mt-1">{validationErrors.descricao}</p>}
             </div>
 
             {/* Endereço Completo */}
@@ -814,13 +815,14 @@ const Anunciar = () => {
                   <label className="block text-sm font-medium mb-2">
                     Telefone/WhatsApp <span className="text-red-500">*</span>
                   </label>
-                  <Input 
-                    type="tel" 
+                  <Input
+                    type="tel"
                     value={formData.telefone}
-                    onChange={(e) => handleInputChange("telefone", e.target.value)}
+                    onChange={(e) => { handleInputChange("telefone", e.target.value); setValidationErrors(prev => ({...prev, telefone: undefined})); }}
                     placeholder="(11) 99999-9999"
-                    required
+                    className={validationErrors.telefone ? "border-red-500" : ""}
                   />
+                  {validationErrors.telefone && <p className="text-red-500 text-xs mt-1">{validationErrors.telefone}</p>}
                 </div>
                 <div>
                   <label className="block text-sm font-medium mb-2">
