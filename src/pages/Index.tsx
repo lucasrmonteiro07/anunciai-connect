@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Header from '@/components/ui/header';
 import Footer from '@/components/ui/footer';
@@ -139,28 +139,29 @@ const Index = () => {
     return filtered;
   }, [services, searchTerm, selectedCategory, selectedLocation, selectedCity, selectedType, selectedProductType]);
 
-  const handleDirectCheckout = async (planType: 'monthly' | 'annual') => {
+  const handleDirectCheckout = (planType: 'monthly' | 'annual') => {
     if (!user) {
       toast.error('Você precisa estar logado para assinar o plano Destaque');
       navigate('/login');
       return;
     }
 
+    setCheckoutLoading(true);
     try {
-      // InfinitePay payment links
-      const paymentUrl = planType === 'annual' 
+      const paymentUrl = planType === 'annual'
         ? 'https://invoice.infinitepay.io/plans/aurorabusiness/PxA2x6V5x'
         : 'https://invoice.infinitepay.io/plans/aurorabusiness/hAKGBbJG3';
 
-      // Open InfinitePay checkout in a new tab
       window.open(paymentUrl, '_blank');
-      
+
       toast.success('Redirecionando para pagamento...', {
         description: 'Após o pagamento, envie seu comprovante para aurorabi@aurorabi.com.br'
       });
     } catch (error) {
       logger.error('Error opening payment:', error);
       toast.error('Erro ao abrir página de pagamento. Tente novamente.');
+    } finally {
+      setCheckoutLoading(false);
     }
   };
 

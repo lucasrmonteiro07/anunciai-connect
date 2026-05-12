@@ -17,6 +17,7 @@ const ServiceDetail = lazy(() => import("./pages/ServiceDetail"));
 const PaymentSuccess = lazy(() => import("./pages/PaymentSuccess"));
 const GerenciarPagamento = lazy(() => import("./pages/GerenciarPagamento"));
 const Admin = lazy(() => import("./pages/Admin"));
+const VIP = lazy(() => import("./pages/VIP"));
 
 // Componente de loading
 const LoadingSpinner = () => (
@@ -39,6 +40,7 @@ const App = () => (
           <Route path="/perfil" element={<Profile />} />
           <Route path="/editar-anuncio/:id" element={<EditarAnuncio />} />
           <Route path="/meus-anuncios" element={<MeusAnuncios />} />
+          <Route path="/plano" element={<VIP />} />
           <Route path="/payment-success" element={<PaymentSuccess />} />
           <Route path="/gerenciar-pagamento" element={<GerenciarPagamento />} />
           <Route path="/admin" element={<Admin />} />

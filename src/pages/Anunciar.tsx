@@ -12,6 +12,8 @@ import { Camera, Facebook, Instagram, Globe, MapPin, Crown } from "lucide-react"
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { logger } from "@/utils/logger";
+import { buscarCoordenadas, buscarCep as buscarCepUtil } from "@/utils/locationUtils";
+import { ESTABELECIMENTOS, PRESTADORES_SERVICOS, CATEGORIAS_PRODUTOS, ESTADOS_BR } from "@/utils/categories";
 import { z } from "zod";
 
 const anuncioSchema = z.object({
@@ -63,37 +65,6 @@ const Anunciar = () => {
   const [fotos, setFotos] = useState<File[]>([]);
   const [validationErrors, setValidationErrors] = useState<ValidationErrors>({});
 
-  // Brazilian states and their cities
-  const estados = [
-    { uf: "AC", nome: "Acre" },
-    { uf: "AL", nome: "Alagoas" },
-    { uf: "AP", nome: "Amapá" },
-    { uf: "AM", nome: "Amazonas" },
-    { uf: "BA", nome: "Bahia" },
-    { uf: "CE", nome: "Ceará" },
-    { uf: "DF", nome: "Distrito Federal" },
-    { uf: "ES", nome: "Espírito Santo" },
-    { uf: "GO", nome: "Goiás" },
-    { uf: "MA", nome: "Maranhão" },
-    { uf: "MT", nome: "Mato Grosso" },
-    { uf: "MS", nome: "Mato Grosso do Sul" },
-    { uf: "MG", nome: "Minas Gerais" },
-    { uf: "PA", nome: "Pará" },
-    { uf: "PB", nome: "Paraíba" },
-    { uf: "PR", nome: "Paraná" },
-    { uf: "PE", nome: "Pernambuco" },
-    { uf: "PI", nome: "Piauí" },
-    { uf: "RJ", nome: "Rio de Janeiro" },
-    { uf: "RN", nome: "Rio Grande do Norte" },
-    { uf: "RS", nome: "Rio Grande do Sul" },
-    { uf: "RO", nome: "Rondônia" },
-    { uf: "RR", nome: "Roraima" },
-    { uf: "SC", nome: "Santa Catarina" },
-    { uf: "SP", nome: "São Paulo" },
-    { uf: "SE", nome: "Sergipe" },
-    { uf: "TO", nome: "Tocantins" }
-  ];
-
   useEffect(() => {
     checkVipStatus();
   }, []);
@@ -115,171 +86,25 @@ const Anunciar = () => {
     }
   };
 
-  const estabelecimentos = [
-    "Academia", "Açaiteria", "Açougue", "Acessórios", "Agropecuária", "Auto Center", "Auto Peças", 
-    "Banco", "Bar", "Barbearia", "Borracharia", "Boutique", "Buffet",
-    "Cafeteria", "Calçados", "Capela", "Casa de Carnes", "Casa de Câmbio", "Casa de Oração", 
-    "Casa de Presentes", "Centro de Culto", "Centro de Impressão", "Churrascaria", 
-    "Clínica", "Clínica Veterinária", "Comunidade", "Confeitaria", "Consultório", "Contabilidade", 
-    "Copiadora", "Corretora", "Creche", "Creche para Pets", "Crossfit", "Curso de Idiomas", 
-    "Curso Técnico", "Depilação", "Editora", "Escola", "Estética", 
-    "Faculdade", "Farmácia", "Farmácia Veterinária", "Financeira", "Fisioterapia", "Funilaria",
-    "Gráfica", "Hamburgueria", "Hortifruti", "Hospital", "Hospital Veterinário", "Hostel", "Hotel", 
-    "Hotel para Pets", "Igreja", "Imobiliária", "Joalheria", "Laboratório", 
-    "Lanchonete", "Lava Jato", "Lavagem de Carros", "Livraria", "Loja", 
-    "Loja de Conveniência", "Loja de Roupas", "Loja Virtual", "Lotérica", 
-    "Manicure", "Massoterapia", "Mercado", "Ministério", "Oficina", 
-    "Oficina Mecânica", "Ótica", "Padaria", "Papelaria", "Pastelaria", 
-    "Perfumaria", "Pet Shop", "Petiscaria para Pets", "Pilates", "Pizzaria", "Posto de Gasolina", 
-    "Pousada", "Pub", "Reforço Escolar", "Relojoaria", "Resort", "Restaurante", 
-    "Salão de Beleza", "Seguros", "Serigrafia", "Sorveteria", "Spa", 
-    "Studio", "Studio de Dança", "Supermercado", "Templo", "Universidade", 
-    "Veterinária", "Yoga"
-  ].sort();
-
-  const prestadorServicos = [
-    "Adestrador", "Adestrador de Cães", "Advogado", "Ar Condicionado", "Arquiteto", "Aulas Particulares", 
-    "Babá", "Bartender", "Borracheiro", "Buffet", "Cabeleireiro", "Cantor", 
-    "Carregador", "Chaveiro", "Coach", "Confeiteiro", "Construção", "Consultoria", 
-    "Consultor", "Contador", "Costureira", "Cozinheiro", "Cuidador de Idosos", 
-    "Cuidador de Pets", "Cursos", "Dentista", "Design Gráfico", "Designer", 
-    "Desenvolvimento Web", "Diarista", "DJ", "Doceira", "Dog Walker", 
-    "Educação", "Elétrica", "Eletricista", "Encanador", "Enfermeiro", 
-    "Engenheiro", "Entregas", "Entregador", "Estética", "Esteticista", 
-    "Eventos", "Faxineira", "Fisioterapia", "Fisioterapeuta", "Fotografia", 
-    "Fotógrafo", "Frete", "Funileiro", "Garçom", "Hidráulica", "Instrutor", 
-    "Intérprete", "Jardinagem", "Jardineiro", "Jornalista", "Limpeza", 
-    "Manutenção", "Manicure", "Maquiador", "Marceneiro", "Marketing Digital", 
-    "Massoterapeuta", "Mecânico", "Motoboy", "Motorista", "Mudanças", 
-    "Música", "Músico", "Nutrição", "Nutricionista", "Organizador de Eventos", 
-    "Palestrante", "Passadeira", "Passeador de Cães", "Pedreiro", "Personal Trainer", "Pet Sitter", "Pintura", 
-    "Pintor", "Programador", "Professor Particular", "Psicologia", "Psicólogo", 
-    "Publicitário", "Redator", "Reformas", "Relojoeiro", "Revisor", 
-    "Salgadeiro", "Sapateiro", "Saúde", "Segurança", "Serralheiro", 
-    "Soldador", "Som e Iluminação", "Tecnologia", "Técnico em Eletrônicos", 
-    "Técnico em Informática", "Tosador", "Tosador de Pets", "Tradutor", "Transporte", "Turismo", 
-    "Tutor", "Veterinário", "Vídeo", "Videomaker", "Vidraceiro", "Web Designer"
-  ].sort();
-
-  const categoriaProdutos = [
-    "Acessórios", "Acessórios para Pets", "Alimentação para Pets", "Artigos Religiosos", "Artigos para Casa", "Artigos para Festa",
-    "Artigos para Pets", "Automotivo", "Bíblias e Livros", "Brinquedos", "Brinquedos para Pets",
-    "Calçados", "Camas e Almofadas para Pets", "Casa e Decoração", "Celulares e Tablets", "Coleiras e Guias", "Computadores",
-    "Cosméticos", "Eletrônicos", "Eletrodomésticos", "Esporte e Lazer",
-    "Ferramentas", "Flores e Plantas", "Higiene para Pets", "Instrumentos Musicais", "Jóias e Relógios",
-    "Livros", "Medicamentos para Pets", "Moda Feminina", "Moda Infantil", "Moda Masculina", "Móveis",
-    "Petiscos para Pets", "Produtos de Limpeza", "Produtos Naturais", "Produtos Veterinários", "Ração", "Roupas", "Roupas para Pets", "Saúde e Beleza",
-    "Tecnologia", "Utensílios Domésticos", "Veículos"
-  ].sort();
-
-  const buscarCep = async (cepValue: string) => {
-    if (cepValue.length === 8) {
-      try {
-        const response = await fetch(`https://viacep.com.br/ws/${cepValue}/json/`);
-        const data = await response.json();
-        if (!data.erro) {
-          // Buscar coordenadas via Nominatim (OpenStreetMap)
-          // Construir endereço mais completo e preciso
-          const addressParts: string[] = [];
-          if (data.logradouro) addressParts.push(data.logradouro);
-          if (data.bairro) addressParts.push(data.bairro);
-          if (data.localidade) addressParts.push(data.localidade);
-          if (data.uf) addressParts.push(data.uf);
-          addressParts.push('Brasil');
-          
-          const fullAddress = addressParts.join(', ');
-          const coords = await buscarCoordenadas(fullAddress);
-          
-          setEndereco({
-            logradouro: data.logradouro,
-            bairro: data.bairro,
-            cidade: data.localidade,
-            uf: data.uf,
-            latitude: coords.lat,
-            longitude: coords.lon
-          });
-          
-          toast.success(`Endereço encontrado: ${data.localidade}, ${data.uf}`);
-        } else {
-          toast.error("CEP não encontrado");
-        }
-      } catch (error) {
-        logger.error("Erro ao buscar CEP:", error);
-        toast.error("Erro ao buscar CEP");
-      }
-    }
-  };
-
-  const buscarCoordenadas = async (address: string) => {
-    try {
-      // Melhorar o formato do endereço para geocodificação mais precisa
-      const formattedAddress = address
-        .replace(/\s+/g, ' ') // Remove espaços extras
-        .replace(/, Rondônia,/, ',') // Remove "Rondônia" se estiver incorretamente no endereço
-        .replace(/, Mato Grosso,/, ',') // Remove "Mato Grosso" se estiver incorretamente no endereço
-        .replace(/, Amazonas,/, ',') // Remove outros estados incorretos
-        .trim();
-      
-      logger.log('Buscando coordenadas para:', formattedAddress);
-
-      // Tentar diferentes formatos de endereço para melhor precisão
-      const searchQueries = [
-        formattedAddress,
-        `${formattedAddress}, Brasil`,
-        formattedAddress.replace(', Brasil', ''), // Remover Brasil se já estiver
-        // Adicionar formato específico para cidades do RS
-        formattedAddress.includes('RS') ? formattedAddress.replace(', RS', ', Rio Grande do Sul, Brasil') : null,
-        formattedAddress.includes('Rio Grande do Sul') ? formattedAddress : null,
-        // Formato específico para Novo Hamburgo
-        formattedAddress.includes('Novo Hamburgo') ? formattedAddress.replace(/.*Novo Hamburgo.*/, 'Novo Hamburgo, Rio Grande do Sul, Brasil') : null,
-        // Formato simplificado para Novo Hamburgo
-        formattedAddress.includes('Novo Hamburgo') ? 'Novo Hamburgo, RS, Brasil' : null
-      ].filter(Boolean);
-      
-      for (const query of searchQueries) {
-        try {
-          const response = await fetch(
-            `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(query || '')}&limit=1&countrycodes=br&addressdetails=1&email=anunciai@anunciai.app.br&accept-language=pt-BR`
-          );
-          
-          if (!response.ok) {
-            logger.warn('Erro na resposta do Nominatim:', response.status);
-            continue;
-          }
-          
-          const data = await response.json();
-          
-          if (data && data.length > 0) {
-            const result = data[0];
-            
-            // Verificar se a importância é alta o suficiente (mais de 0.3)
-            if (result.importance > 0.3) {
-              return {
-                lat: parseFloat(result.lat),
-                lon: parseFloat(result.lon)
-              };
-            }
-          }
-        } catch (queryError) {
-          logger.warn('Erro na consulta:', query, queryError);
-          continue;
-        }
-      }
-      
-      logger.warn('Nenhuma coordenada precisa encontrada para:', formattedAddress);
-    } catch (error) {
-      logger.error("Erro ao buscar coordenadas:", error);
-    }
-    
-    // Coordenadas padrão (São Paulo) se não encontrar
-    return { lat: -23.5505, lon: -46.6333 };
-  };
-
   const handleCepChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const value = e.target.value.replace(/\D/g, "");
     setCep(value);
     if (value.length === 8) {
-      buscarCep(value);
+      buscarCepUtil(value).then(result => {
+        if (result) {
+          setEndereco({
+            logradouro: result.logradouro,
+            bairro: result.bairro,
+            cidade: result.cidade,
+            uf: result.uf,
+            latitude: result.latitude,
+            longitude: result.longitude,
+          });
+          toast.success(`Endereço encontrado: ${result.cidade}, ${result.uf}`);
+        } else {
+          toast.error("CEP não encontrado");
+        }
+      });
     }
   };
 
@@ -565,16 +390,16 @@ const Anunciar = () => {
                     : "Selecione a categoria que melhor define seu negócio ou serviço."
                   }
                 </p>
-                <select 
+                <select
                   value={formData.categoria}
                   onChange={(e) => handleInputChange("categoria", e.target.value)}
-                  className="w-full px-3 py-2 border border-input rounded-md focus:outline-none focus:ring-2 focus:ring-primary bg-black text-white"
+                  className="w-full px-3 py-2 border border-input rounded-md focus:outline-none focus:ring-2 focus:ring-primary bg-background text-foreground"
                   required
                   aria-label="Selecione uma categoria"
                 >
                   <option value="">Selecione uma categoria</option>
-                  {(formData.productType === "product" ? categoriaProdutos :
-                    formData.tipoAnuncio === "empreendimento" ? estabelecimentos : prestadorServicos
+                  {(formData.productType === "product" ? CATEGORIAS_PRODUTOS :
+                    formData.tipoAnuncio === "empreendimento" ? ESTABELECIMENTOS : PRESTADORES_SERVICOS
                   ).map((item) => (
                     <option key={item} value={item}>{item}</option>
                   ))}
@@ -598,10 +423,10 @@ const Anunciar = () => {
                   </div>
                   <div>
                     <label className="block text-sm font-medium mb-2">Condição</label>
-                    <select 
+                    <select
                       value={formData.condition}
                       onChange={(e) => handleInputChange("condition", e.target.value)}
-                      className="w-full px-3 py-2 border border-input rounded-md focus:outline-none focus:ring-2 focus:ring-primary bg-black text-white"
+                      className="w-full px-3 py-2 border border-input rounded-md focus:outline-none focus:ring-2 focus:ring-primary bg-background text-foreground"
                     >
                       <option value="">Selecione</option>
                       <option value="new">Novo</option>
@@ -718,11 +543,11 @@ const Anunciar = () => {
                  </div>
                  <div className="md:col-span-2">
                    <label className="block text-sm font-medium mb-2">Endereço Completo (para localização precisa)</label>
-                   <Input 
-                     type="text" 
+                   <Input
+                     type="text"
                      value={`${endereco.logradouro}${formData.numero ? ', ' + formData.numero : ''}${endereco.bairro ? ', ' + endereco.bairro : ''}, ${endereco.cidade}, ${endereco.uf}`}
                      readOnly
-                     className="bg-black text-white border-gray-600"
+                     className="bg-muted text-muted-foreground"
                      placeholder="Endereço será preenchido automaticamente"
                    />
                    <p className="text-xs text-muted-foreground mt-1">
@@ -763,7 +588,7 @@ const Anunciar = () => {
                        <SelectValue placeholder="Selecione o estado" />
                      </SelectTrigger>
                      <SelectContent>
-                       {estados.map((estado) => (
+                       {ESTADOS_BR.map((estado) => (
                          <SelectItem key={estado.uf} value={estado.uf}>
                            {estado.nome} ({estado.uf})
                          </SelectItem>

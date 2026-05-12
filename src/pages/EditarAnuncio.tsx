@@ -11,6 +11,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import type { User as SupabaseUser, Session } from '@supabase/supabase-js';
 import { logger } from '@/utils/logger';
+import { buscarCoordenadas, buscarCep as buscarCepUtil } from "@/utils/locationUtils";
+import { ESTABELECIMENTOS, PRESTADORES_SERVICOS, DENOMINACOES } from "@/utils/categories";
 
 const EditarAnuncio = () => {
   const { id } = useParams();
@@ -48,51 +50,6 @@ const EditarAnuncio = () => {
   const [latitude, setLatitude] = useState<number>(-23.5505);
   const [longitude, setLongitude] = useState<number>(-46.6333);
 
-  const estabelecimentos = [
-    "Academia", "Açougue", "Acessórios", "Auto Center", "Auto Peças", "Barbearia", "Borracharia", "Buffet",
-    "Calçados", "Capela", "Casa de Carnes", "Casa de Câmbio", "Casa de Oração", "Casa de Presentes", "Centro de Culto", "Centro de Impressão",
-    "Churrascaria", "Clínica", "Comunidade", "Confeitaria", "Consultório", "Contabilidade", "Copiadora", "Corretora", "Creche", "Crossfit",
-    "Curso de Idiomas", "Curso Técnico", "Depilação", "Editora", "Escola", "Estética", "Faculdade", "Farmácia", "Financeira", "Fisioterapia", "Funilaria",
-    "Gráfica", "Hamburgueria", "Hortifruti", "Hospital", "Hotel para Pets", "Igreja", "Imobiliária", "Joalheria", "Laboratório", "Lanchonete", "Lava Jato",
-    "Livraria", "Loja de Conveniência", "Loja de Roupas", "Loja Virtual", "Lotérica", "Manicure", "Massoterapia", "Mercado", "Ministério",
-    "Oficina Mecânica", "Ótica", "Padaria", "Papelaria", "Perfumaria", "Pet Shop", "Pilates", "Pizzaria", "Reforço Escolar", "Relojoaria",
-    "Restaurante", "Salão de Beleza", "Seguros", "Serigrafia", "Sorveteria", "Spa", "Studio de Dança", "Supermercado", "Templo", "Veterinária", "Yoga"
-  ].sort();
-
-  const prestadorServicos = [
-    "Adestrador", "Advogado", "Arquiteto", "Babá", "Bartender", "Borracheiro", "Buffet", "Cabeleireiro", "Cantor", "Carregador", "Chaveiro", "Coach",
-    "Confeiteiro", "Consultor", "Contador", "Costureira", "Cozinheiro", "Cuidador de Idosos", "Cuidador de Pets", "Dentista", "Designer", "Diarista",
-    "DJ", "Doceira", "Dog Walker", "Eletricista", "Encanador", "Enfermeiro", "Engenheiro", "Entregador", "Esteticista", "Faxineira", "Fisioterapeuta",
-    "Fotógrafo", "Frete", "Funileiro", "Garçom", "Instrutor", "Intérprete", "Jardineiro", "Jornalista", "Manicure", "Maquiador", "Marceneiro",
-    "Massoterapeuta", "Mecânico", "Motoboy", "Motorista", "Mudanças", "Músico", "Nutricionista", "Organizador de Eventos", "Palestrante", "Passadeira",
-    "Pedreiro", "Personal Trainer", "Pintor", "Programador", "Professor Particular", "Psicólogo", "Publicitário", "Redator", "Relojoeiro", "Revisor",
-    "Salgadeiro", "Sapateiro", "Serralheiro", "Soldador", "Técnico em Eletrônicos", "Técnico em Informática", "Tosador", "Tradutor", "Tutor",
-    "Veterinário", "Videomaker", "Vidraceiro", "Web Designer"
-  ].sort();
-
-  const denominacoes = [
-    "Assembleia de Deus",
-    "Igreja Batista", 
-    "Igreja Universal do Reino de Deus",
-    "Igreja do Evangelho Quadrangular",
-    "Congregação Cristã no Brasil",
-    "Igreja Pentecostal Deus é Amor",
-    "Igreja Mundial do Poder de Deus",
-    "Igreja Adventista do Sétimo Dia",
-    "Igreja Presbiteriana",
-    "Igreja Metodista",
-    "Igreja Luterana",
-    "Igreja Católica Apostólica Romana",
-    "Igreja Evangélica",
-    "Igreja Pentecostal",
-    "Igreja Neopentecostal",
-    "Igreja Protestante",
-    "Igreja Carismática",
-    "Igreja Renovada",
-    "Igreja Internacional da Graça de Deus",
-    "Igreja Cristã Maranata",
-    "Sem Denominação"
-  ];
 
   useEffect(() => {
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
@@ -137,77 +94,6 @@ const EditarAnuncio = () => {
   useEffect(() => {
     checkVipStatus();
   }, []);
-
-  const buscarCoordenadas = async (address: string) => {
-    try {
-      // Melhorar o formato do endereço para geocodificação mais precisa
-      const formattedAddress = address
-        .replace(/\s+/g, ' ') // Remove espaços extras
-        .replace(/, Rondônia,/, ',') // Remove "Rondônia" se estiver incorretamente no endereço
-        .replace(/, Mato Grosso,/, ',') // Remove "Mato Grosso" se estiver incorretamente no endereço
-        .replace(/, Amazonas,/, ',') // Remove outros estados incorretos
-        .trim();
-      
-      logger.log('Buscando coordenadas para:', formattedAddress);
-      
-      // Tentar diferentes formatos de endereço para melhor precisão
-      const searchQueries = [
-        formattedAddress,
-        `${formattedAddress}, Brasil`,
-        formattedAddress.replace(', Brasil', ''), // Remover Brasil se já estiver
-        // Adicionar formato específico para cidades do RS
-        formattedAddress.includes('RS') ? formattedAddress.replace(', RS', ', Rio Grande do Sul, Brasil') : null,
-        formattedAddress.includes('Rio Grande do Sul') ? formattedAddress : null,
-        // Formato específico para Novo Hamburgo
-        formattedAddress.includes('Novo Hamburgo') ? formattedAddress.replace(/.*Novo Hamburgo.*/, 'Novo Hamburgo, Rio Grande do Sul, Brasil') : null,
-        // Formato simplificado para Novo Hamburgo
-        formattedAddress.includes('Novo Hamburgo') ? 'Novo Hamburgo, RS, Brasil' : null
-      ].filter(Boolean);
-      
-      for (const query of searchQueries) {
-        try {
-          const response = await fetch(
-            `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(query || '')}&limit=1&countrycodes=br&addressdetails=1&email=anunciai@anunciai.app.br&accept-language=pt-BR`
-          );
-          
-          if (!response.ok) {
-            logger.warn('Erro na resposta do Nominatim:', response.status);
-            continue;
-          }
-          
-          const data = await response.json();
-          
-          if (data && data.length > 0) {
-            const result = data[0];
-            logger.log('Coordenadas encontradas:', {
-              address: result.display_name,
-              lat: result.lat,
-              lon: result.lon,
-              importance: result.importance
-            });
-            
-            // Verificar se a importância é alta o suficiente (mais de 0.3)
-            if (result.importance > 0.3) {
-              return {
-                lat: parseFloat(result.lat),
-                lon: parseFloat(result.lon)
-              };
-            }
-          }
-        } catch (queryError) {
-          logger.warn('Erro na consulta:', query, queryError);
-          continue;
-        }
-      }
-      
-      logger.warn('Nenhuma coordenada precisa encontrada para:', formattedAddress);
-    } catch (error) {
-      logger.error("Erro ao buscar coordenadas:", error);
-    }
-    
-    // Coordenadas padrão (Brasil central) se não encontrar
-    return { lat: -23.5505, lon: -46.6333 };
-  };
 
   const loadService = async () => {
     if (!id) {
@@ -457,7 +343,7 @@ const EditarAnuncio = () => {
                   aria-label="Categoria do serviço"
                 >
                   <option value="">Selecione a categoria</option>
-                  {(type === "prestador" ? prestadorServicos : estabelecimentos).map((item) => (
+                  {(type === "prestador" ? PRESTADORES_SERVICOS : ESTABELECIMENTOS).map((item) => (
                     <option key={item} value={item}>{item}</option>
                   ))}
                 </select>
@@ -485,7 +371,7 @@ const EditarAnuncio = () => {
                 aria-label="Denominação religiosa"
               >
                 <option value="">Selecione sua denominação</option>
-                {denominacoes.map((item) => (
+                {DENOMINACOES.map((item) => (
                   <option key={item} value={item}>{item}</option>
                 ))}
               </select>
@@ -517,7 +403,7 @@ const EditarAnuncio = () => {
                   type="text" 
                   value={`${address}${number ? ', ' + number : ''}${neighborhood ? ', ' + neighborhood : ''}, ${city}, ${uf}`}
                   readOnly
-                  className="bg-black text-white border-gray-600"
+                  className="bg-muted text-muted-foreground"
                   placeholder="Endereço será preenchido automaticamente"
                 />
                 <p className="text-xs text-muted-foreground mt-1">

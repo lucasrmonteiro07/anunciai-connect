@@ -12,6 +12,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import type { User as SupabaseUser, Session } from '@supabase/supabase-js';
 import { logger } from '@/utils/logger';
+import { buscarCep as buscarCepUtil } from "@/utils/locationUtils";
+import { ESTABELECIMENTOS, PRESTADORES_SERVICOS, DENOMINACOES } from "@/utils/categories";
 
 const Profile = () => {
   const navigate = useNavigate();
@@ -46,52 +48,6 @@ const Profile = () => {
   const [website, setWebsite] = useState("");
   const [aceitoTermos, setAceitoTermos] = useState(false);
   const [aceitoConteudo, setAceitoConteudo] = useState(false);
-
-  const estabelecimentos = [
-    "Academia", "Açougue", "Acessórios", "Auto Center", "Auto Peças", "Barbearia", "Borracharia", "Buffet",
-    "Calçados", "Capela", "Casa de Carnes", "Casa de Câmbio", "Casa de Oração", "Casa de Presentes", "Centro de Culto", "Centro de Impressão",
-    "Churrascaria", "Clínica", "Comunidade", "Confeitaria", "Consultório", "Contabilidade", "Copiadora", "Corretora", "Creche", "Crossfit",
-    "Curso de Idiomas", "Curso Técnico", "Depilação", "Editora", "Escola", "Estética", "Faculdade", "Farmácia", "Financeira", "Fisioterapia", "Funilaria",
-    "Gráfica", "Hamburgueria", "Hortifruti", "Hospital", "Hotel para Pets", "Igreja", "Imobiliária", "Joalheria", "Laboratório", "Lanchonete", "Lava Jato",
-    "Livraria", "Loja de Conveniência", "Loja de Roupas", "Loja Virtual", "Lotérica", "Manicure", "Massoterapia", "Mercado", "Ministério",
-    "Oficina Mecânica", "Ótica", "Padaria", "Papelaria", "Perfumaria", "Pet Shop", "Pilates", "Pizzaria", "Reforço Escolar", "Relojoaria",
-    "Restaurante", "Salão de Beleza", "Seguros", "Serigrafia", "Sorveteria", "Spa", "Studio de Dança", "Supermercado", "Templo", "Veterinária", "Yoga"
-  ].sort();
-
-  const prestadorServicos = [
-    "Adestrador", "Advogado", "Arquiteto", "Babá", "Bartender", "Borracheiro", "Buffet", "Cabeleireiro", "Cantor", "Carregador", "Chaveiro", "Coach",
-    "Confeiteiro", "Consultor", "Contador", "Costureira", "Cozinheiro", "Cuidador de Idosos", "Cuidador de Pets", "Dentista", "Designer", "Diarista",
-    "DJ", "Doceira", "Dog Walker", "Eletricista", "Encanador", "Enfermeiro", "Engenheiro", "Entregador", "Esteticista", "Faxineira", "Fisioterapeuta",
-    "Fotógrafo", "Frete", "Funileiro", "Garçom", "Instrutor", "Intérprete", "Jardineiro", "Jornalista", "Manicure", "Maquiador", "Marceneiro",
-    "Massoterapeuta", "Mecânico", "Motoboy", "Motorista", "Mudanças", "Músico", "Nutricionista", "Organizador de Eventos", "Palestrante", "Passadeira",
-    "Pedreiro", "Personal Trainer", "Pintor", "Programador", "Professor Particular", "Psicólogo", "Publicitário", "Redator", "Relojoeiro", "Revisor",
-    "Salgadeiro", "Sapateiro", "Serralheiro", "Soldador", "Técnico em Eletrônicos", "Técnico em Informática", "Tosador", "Tradutor", "Tutor",
-    "Veterinário", "Videomaker", "Vidraceiro", "Web Designer"
-  ].sort();
-
-  const denominacoes = [
-    "Assembleia de Deus",
-    "Igreja Batista",
-    "Igreja Universal do Reino de Deus",
-    "Igreja do Evangelho Quadrangular",
-    "Congregação Cristã no Brasil",
-    "Igreja Pentecostal Deus é Amor",
-    "Igreja Mundial do Poder de Deus",
-    "Igreja Adventista do Sétimo Dia",
-    "Igreja Presbiteriana",
-    "Igreja Metodista",
-    "Igreja Luterana",
-    "Igreja Católica Apostólica Romana",
-    "Igreja Evangélica",
-    "Igreja Pentecostal",
-    "Igreja Neopentecostal",
-    "Igreja Protestante",
-    "Igreja Carismática",
-    "Igreja Renovada",
-    "Igreja Internacional da Graça de Deus",
-    "Igreja Cristã Maranata",
-    "Sem Denominação"
-  ];
 
   useEffect(() => {
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
@@ -140,62 +96,24 @@ const Profile = () => {
     }
   };
 
-  const buscarCep = async (cepValue: string) => {
-    if (cepValue.length === 8) {
-      try {
-        const response = await fetch(`https://viacep.com.br/ws/${cepValue}/json/`);
-        const data = await response.json();
-        if (!data.erro) {
-          // Get coordinates for the address
-          const fullAddress = `${data.logradouro}, ${data.localidade}, ${data.uf}, Brasil`;
-          getCoordinates(fullAddress).then(coords => {
-            setEndereco(prev => ({
-              ...prev,
-              logradouro: data.logradouro,
-              bairro: data.bairro,
-              cidade: data.localidade,
-              uf: data.uf,
-              latitude: coords.lat,
-              longitude: coords.lng
-            }));
-          });
-        }
-      } catch (error) {
-        logger.error("Erro ao buscar CEP:", error);
-      }
-    }
-  };
-
-  const handleCepChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleCepChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const value = e.target.value.replace(/\D/g, "");
     const formattedCep = value.replace(/(\d{5})(\d{3})/, '$1-$2');
     setCep(formattedCep);
     if (value.length === 8) {
-      buscarCep(value);
-    }
-  };
-
-  const getCoordinates = async (address: string) => {
-    try {
-      // Encode the address properly for the API
-      const encodedAddress = encodeURIComponent(address);
-      const response = await fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodedAddress}&limit=1&countrycodes=br&email=anunciai@anunciai.app.br&accept-language=pt-BR`);
-      const data = await response.json();
-      
-      if (data && data.length > 0) {
-        logger.log('Coordinates found:', { lat: parseFloat(data[0].lat), lng: parseFloat(data[0].lon) });
-        return {
-          lat: parseFloat(data[0].lat),
-          lng: parseFloat(data[0].lon)
-        };
+      const result = await buscarCepUtil(value);
+      if (result) {
+        setEndereco(prev => ({
+          ...prev,
+          logradouro: result.logradouro,
+          bairro: result.bairro,
+          cidade: result.cidade,
+          uf: result.uf,
+          latitude: result.latitude,
+          longitude: result.longitude,
+        }));
       }
-    } catch (error) {
-      logger.error("Erro ao buscar coordenadas:", error);
     }
-    
-    // Default coordinates for Brazil center if not found
-    logger.log('Using default Brazil coordinates');
-    return { lat: -23.5505, lng: -46.6333 };
   };
 
   const handleCpfChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -278,7 +196,7 @@ const Profile = () => {
   }
 
   return (
-    <div className="min-h-screen bg-black">
+    <div className="min-h-screen bg-background">
       <SEO
         title="Perfil - Anunciai"
         description="Complete seu perfil na plataforma cristã Anunciai."
@@ -333,7 +251,7 @@ const Profile = () => {
               <select 
                 value={tipoAnuncio}
                 onChange={(e) => setTipoAnuncio(e.target.value)}
-                className="w-full px-3 py-2 border border-input rounded-md focus:outline-none focus:ring-2 focus:ring-primary bg-black text-white"
+                className="w-full px-3 py-2 border border-input rounded-md focus:outline-none focus:ring-2 focus:ring-primary bg-background text-foreground"
                 aria-label="Tipo de anúncio"
               >
                 <option value="">Selecione o tipo</option>
@@ -349,11 +267,11 @@ const Profile = () => {
                 <select 
                   value={categoria}
                   onChange={(e) => setCategoria(e.target.value)}
-                  className="w-full px-3 py-2 border border-input rounded-md focus:outline-none focus:ring-2 focus:ring-primary bg-black text-white"
+                  className="w-full px-3 py-2 border border-input rounded-md focus:outline-none focus:ring-2 focus:ring-primary bg-background text-foreground"
                   aria-label="Categoria do serviço"
                 >
                   <option value="">Selecione a categoria</option>
-                  {(tipoAnuncio === "prestador" ? prestadorServicos : estabelecimentos).map((item) => (
+                  {(tipoAnuncio === "prestador" ? PRESTADORES_SERVICOS : ESTABELECIMENTOS).map((item) => (
                     <option key={item} value={item}>{item}</option>
                   ))}
                 </select>
@@ -379,11 +297,11 @@ const Profile = () => {
               <select 
                 value={denominacao}
                 onChange={(e) => setDenominacao(e.target.value)}
-                className="w-full px-3 py-2 border border-input rounded-md focus:outline-none focus:ring-2 focus:ring-primary bg-black text-white"
+                className="w-full px-3 py-2 border border-input rounded-md focus:outline-none focus:ring-2 focus:ring-primary bg-background text-foreground"
                 aria-label="Denominação religiosa"
               >
                 <option value="">Selecione sua denominação</option>
-                {denominacoes.map((item) => (
+                {DENOMINACOES.map((item) => (
                   <option key={item} value={item}>{item}</option>
                 ))}
               </select>
@@ -488,13 +406,13 @@ const Profile = () => {
             </div>
 
             {membroCrie && (
-              <div className="bg-black border border-gray-600 rounded-lg p-4">
-                <label className="block text-sm font-medium mb-2 text-white">Selecione o desconto para seus anúncios:</label>
+              <div className="bg-muted border rounded-lg p-4">
+                <label className="block text-sm font-medium mb-2">Selecione o desconto para seus anúncios:</label>
                 <div className="flex gap-4">
-                  <label className="flex items-center text-white">
-                    <input 
-                      type="radio" 
-                      name="desconto" 
+                  <label className="flex items-center">
+                    <input
+                      type="radio"
+                      name="desconto"
                       value="7%"
                       checked={descontoCrie === "7%"}
                       onChange={(e) => setDescontoCrie(e.target.value)}
@@ -502,10 +420,10 @@ const Profile = () => {
                     />
                     7%
                   </label>
-                  <label className="flex items-center text-white">
-                    <input 
-                      type="radio" 
-                      name="desconto" 
+                  <label className="flex items-center">
+                    <input
+                      type="radio"
+                      name="desconto"
                       value="10%"
                       checked={descontoCrie === "10%"}
                       onChange={(e) => setDescontoCrie(e.target.value)}
@@ -513,8 +431,8 @@ const Profile = () => {
                     />
                     10%
                   </label>
-                  <label className="flex items-center text-white">
-                    <input 
+                  <label className="flex items-center">
+                    <input
                       type="radio" 
                       name="desconto" 
                       value="20%"
