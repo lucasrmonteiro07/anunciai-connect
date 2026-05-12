@@ -2,6 +2,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { Suspense, lazy } from "react";
+import { useKeepAlive } from "@/hooks/useKeepAlive";
 
 // Lazy load das páginas para melhor performance
 const Index = lazy(() => import("./pages/Index"));
@@ -19,15 +20,16 @@ const GerenciarPagamento = lazy(() => import("./pages/GerenciarPagamento"));
 const Admin = lazy(() => import("./pages/Admin"));
 const VIP = lazy(() => import("./pages/VIP"));
 
-// Componente de loading
 const LoadingSpinner = () => (
   <div className="min-h-screen flex items-center justify-center">
     <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-primary"></div>
   </div>
 );
 
-const App = () => (
-  <BrowserRouter>
+const AppRoutes = () => {
+  useKeepAlive();
+  return (
+    <>
       <Toaster />
       <Sonner />
       <Suspense fallback={<LoadingSpinner />}>
@@ -48,6 +50,13 @@ const App = () => (
           <Route path="*" element={<NotFound />} />
         </Routes>
       </Suspense>
+    </>
+  );
+};
+
+const App = () => (
+  <BrowserRouter>
+    <AppRoutes />
   </BrowserRouter>
 );
 

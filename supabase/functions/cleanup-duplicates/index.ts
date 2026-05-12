@@ -1,98 +1,113 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.56.1'
 
 Deno.serve(async (req) => {
-  try {
-    const supabaseClient = createClient(
-      Deno.env.get('SUPABASE_URL') ?? '',
-      Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
-    )
+  // Rejeita métodos não permitidos
+  if (req.method !== 'POST') {
+    return new Response(JSON.stringify({ error: 'Method not allowed' }), {
+      headers: { 'Content-Type': 'application/json' },
+      status: 405,
+    })
+  }
 
-    // Get all services and identify duplicates
+  // Verificação de autenticação: apenas admins podem chamar esta função
+  const authHeader = req.headers.get('Authorization')
+  if (!authHeader?.startsWith('Bearer ')) {
+    return new Response(JSON.stringify({ error: 'Unauthorized' }), {
+      headers: { 'Content-Type': 'application/json' },
+      status: 401,
+    })
+  }
+
+  const token = authHeader.replace('Bearer ', '')
+
+  // Valida o token e verifica papel de admin
+  const supabaseClient = createClient(
+    Deno.env.get('SUPABASE_URL') ?? '',
+    Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
+  )
+
+  const { data: { user }, error: authError } = await supabaseClient.auth.getUser(token)
+  if (authError || !user) {
+    return new Response(JSON.stringify({ error: 'Unauthorized' }), {
+      headers: { 'Content-Type': 'application/json' },
+      status: 401,
+    })
+  }
+
+  const { data: roleData, error: roleError } = await supabaseClient
+    .from('user_roles')
+    .select('role')
+    .eq('user_id', user.id)
+    .eq('role', 'admin')
+    .single()
+
+  if (roleError || !roleData) {
+    return new Response(JSON.stringify({ error: 'Forbidden: admin only' }), {
+      headers: { 'Content-Type': 'application/json' },
+      status: 403,
+    })
+  }
+
+  try {
     const { data: services, error: fetchError } = await supabaseClient
       .from('services')
-      .select('*')
+      .select('id, title, user_id, city, uf, created_at')
       .order('created_at', { ascending: true })
 
-    if (fetchError) {
-      throw fetchError
-    }
+    if (fetchError) throw fetchError
 
-    // Group by title, user_id, city, uf
-    const groups = new Map()
-    
-    for (const service of services) {
+    // Agrupa por título + usuário + cidade + uf
+    const groups = new Map<string, { id: string; title: string; user_id: string }[]>()
+
+    for (const service of services ?? []) {
       const key = `${service.title}-${service.user_id}-${service.city}-${service.uf}`
-      if (!groups.has(key)) {
-        groups.set(key, [])
-      }
-      groups.get(key).push(service)
+      if (!groups.has(key)) groups.set(key, [])
+      groups.get(key)!.push(service)
     }
 
-    // Find duplicates and remove all but the first one
-    const duplicatesToRemove = []
-    let totalRemoved = 0
+    const duplicatesToRemove: string[] = []
 
-    for (const [key, serviceGroup] of groups) {
+    for (const serviceGroup of groups.values()) {
       if (serviceGroup.length > 1) {
-        // Keep the first (oldest), remove the rest
-        const toRemove = serviceGroup.slice(1)
-        duplicatesToRemove.push(...toRemove.map(s => s.id))
-        totalRemoved += toRemove.length
-        
-        console.log(`Found ${serviceGroup.length} duplicates for \"${serviceGroup[0].title}\" by user ${serviceGroup[0].user_id}`)
+        // Mantém o mais antigo, remove os demais
+        duplicatesToRemove.push(...serviceGroup.slice(1).map(s => s.id))
       }
     }
 
-    // Remove duplicates in batches
     if (duplicatesToRemove.length > 0) {
       const { error: deleteError } = await supabaseClient
         .from('services')
         .delete()
         .in('id', duplicatesToRemove)
 
-      if (deleteError) {
-        throw deleteError
-      }
+      if (deleteError) throw deleteError
 
-      // Log the cleanup action
       await supabaseClient.from('admin_audit_log').insert({
-        admin_user_id: '00000000-0000-0000-0000-000000000000',
+        admin_user_id: user.id,
         action_type: 'duplicate_cleanup',
         target_type: 'services',
         details: {
-          total_removed: totalRemoved,
+          total_removed: duplicatesToRemove.length,
           removed_ids: duplicatesToRemove,
-          cleanup_date: new Date().toISOString()
-        }
+          cleanup_date: new Date().toISOString(),
+        },
       })
     }
 
     return new Response(
       JSON.stringify({
         success: true,
-        message: `Removed ${totalRemoved} duplicate services`,
-        details: {
-          total_removed: totalRemoved,
-          duplicate_ids_removed: duplicatesToRemove
-        }
+        message: `Removidos ${duplicatesToRemove.length} serviços duplicados`,
+        total_removed: duplicatesToRemove.length,
       }),
-      {
-        headers: { 'Content-Type': 'application/json' },
-        status: 200,
-      }
+      { headers: { 'Content-Type': 'application/json' }, status: 200 }
     )
-
   } catch (error) {
-    console.error('Error cleaning duplicates:', error)
+    const msg = error instanceof Error ? error.message : String(error)
+    console.error('Erro ao limpar duplicatas:', msg)
     return new Response(
-      JSON.stringify({
-        success: false,
-        error: error.message
-      }),
-      {
-        headers: { 'Content-Type': 'application/json' },
-        status: 500,
-      }
+      JSON.stringify({ success: false, error: msg }),
+      { headers: { 'Content-Type': 'application/json' }, status: 500 }
     )
   }
 })
